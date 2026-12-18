@@ -4,13 +4,23 @@ import { z } from 'zod';
 import { RENSTRA_KEYS } from '@/lib/realisasi/schemas/report';
 
 const dateString = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Format tanggal harus YYYY-MM-DD.');
-const nonNegInt = (label: string) =>
-  z.coerce.number({ invalid_type_error: `${label} harus berupa angka.` }).int(`${label} harus bilangan bulat.`).min(0, `${label} tidak boleh negatif.`);
+/** Same caps as update_settings: months / days that keep the date arithmetic (and the nightly jobs) in range. */
+export const SETTING_MAX = { months: 120, days: 3650 } as const;
+// An emptied field must not coerce to 0 (z.coerce.number('') === 0): it would silently move every draft's deadline.
+const nonNegInt = (label: string, max: number) =>
+  z.preprocess(
+    (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
+    z.coerce
+      .number({ invalid_type_error: `${label} wajib diisi.` })
+      .int(`${label} harus bilangan bulat.`)
+      .min(0, `${label} tidak boleh negatif.`)
+      .max(max, `${label} maksimal ${max}.`),
+  );
 export const generalSettingsSchema = z.object({
-  grace_period_months: nonNegInt('Masa tenggang'),
-  reporting_deadline_days: nonNegInt('Batas pelaporan'),
-  revision_reminder_days: nonNegInt('Pengingat revisi'),
-  deadline_reminder_before_days: nonNegInt('Pengingat sebelum tenggat'),
+  grace_period_months: nonNegInt('Masa tenggang', SETTING_MAX.months),
+  reporting_deadline_days: nonNegInt('Batas pelaporan', SETTING_MAX.days),
+  revision_reminder_days: nonNegInt('Pengingat revisi', SETTING_MAX.days),
+  deadline_reminder_before_days: nonNegInt('Pengingat sebelum tenggat', SETTING_MAX.days),
 });
 export type GeneralSettingsInput = z.infer<typeof generalSettingsSchema>;
 
@@ -49,13 +59,25 @@ export type SemesterInput = z.infer<typeof semesterSchema>;
 
 export const MOBILITY_CATEGORIES = ['jd_dd', 'student_exchange', 'short_summer', 'other_mobility'] as const;
 
-/** Jenis Kegiatan rule for one SIMKS agenda (`set_agenda_rule`). */
-export const agendaRuleSchema = z.object({
-  agenda_id: z.number().int().positive(),
-  mobility_category: z.enum(MOBILITY_CATEGORIES).nullable(),
-  counts_for_s1: z.boolean(),
-});
-export type AgendaRuleInput = z.infer<typeof agendaRuleSchema>;
+export const AGENDA_PROGRAMS = ['student_mobility', 'faculty_mobility', 'other'] as const;
+
+/** One Jenis Kegiatan (`save_agenda`); id null adds a new one. Student Mobility needs its Awards category. */
+export const agendaSchema = z
+  .object({
+    id: z.number().int().positive().nullable(),
+    name: z.string().trim().min(1, 'Nama jenis kegiatan wajib diisi.').max(200),
+    program: z.enum(AGENDA_PROGRAMS),
+    description: z.string().trim().max(2000).nullable(),
+    mobility_category: z.enum(MOBILITY_CATEGORIES).nullable(),
+    counts_for_s1: z.boolean(),
+    sort_order: z.number().int().min(0),
+    is_active: z.boolean(),
+  })
+  .refine((v) => v.program !== 'student_mobility' || v.mobility_category !== null, {
+    message: 'Pilih kategori International Awards untuk Student Mobility.',
+    path: ['mobility_category'],
+  });
+export type AgendaInput = z.infer<typeof agendaSchema>;
 
 /** Target RENSTRA for one academic year and indicator (`set_renstra_targets`); unit_id 0 = Universitas, null target = none. */
 export const renstraTargetsSchema = z

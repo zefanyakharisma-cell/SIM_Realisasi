@@ -9,7 +9,7 @@ create function pg_temp.id(p_k text) returns uuid language sql as $$ select id f
 create function pg_temp.new_mobility(p_unit int, p_start date, p_end date, p_nrps text[]) returns uuid language plpgsql as $$
 declare v uuid; k text; v_path text;
 begin
-  v := realisasi.save_activity_draft(null, jsonb_build_object('name', 'Uji konflik ' || p_unit || ' ' || p_start, 'agenda_id', 23,
+  v := realisasi.save_activity_draft(null, jsonb_build_object('name', 'Uji konflik ' || p_unit || ' ' || p_start, 'agenda_id', 3,
          'direction', 'outbound', 'start_date', p_start, 'end_date', p_end, 'mode', 'offline', 'venue', 'Nanyang Polytechnic',
          'country_code', 'SG', 'description', 'Uji', 'submitter_unit_id', p_unit, 'document_id', 113));
   perform realisasi.save_participants(v, (select jsonb_agg(jsonb_build_object('section', 'internal', 'nrp', n)) from unnest(p_nrps) n), '[]');
@@ -54,6 +54,15 @@ select pg_temp.throws($$select realisasi.mobility_approve(pg_temp.aid(18))$$, 'C
 reset role;
 select pg_temp.ok(exists (select 1 from realisasi.activity_log where activity_id = pg_temp.aid(13) and action = 'resolve_conflict'
                             and diff ->> 'not_counted' = 'RL-2026-0013'), 'decision logged on both activities');
+select pg_temp.ok(not (realisasi._mask_log_diff('{"nrp":"B11227366","kept":"RL-2026-0018"}') ? 'nrp'), 'masked log diff drops the NRP');
+-- IO staff outside the mobility team see the log, but not the decisions carrying NRPs
+create temp table _tm as select * from realisasi.team_members where account_id = :'PART';
+delete from realisasi.team_members where account_id = :'PART';
+:as_part
+select pg_temp.ok(exists (select 1 from realisasi.activity_log where activity_id = pg_temp.aid(13))
+                  and not exists (select 1 from realisasi.activity_log where action = 'resolve_conflict'), 'NRPs in conflict decisions hidden outside the mobility team');
+reset role;
+insert into realisasi.team_members select * from _tm;
 select pg_temp.ok(exists (select 1 from realisasi.notifications where recipient_id = :'FTI' and kind = 'conflict_resolved'), 'losing unit notified');
 -- the student kept on S-18 does not count anywhere until S-18 is verified; S-13 no longer counts them
 select pg_temp.eq((select count(*) from realisasi.kpi_items('2026-08-01', '2026-10-01', '2026-10-01', 2) where kpi_code = '1.1' and ref_id like '%:B11227366'),
@@ -100,7 +109,7 @@ select realisasi.submit_activity(pg_temp.id('x'));
 reset role;
 select pg_temp.ok(not exists (select 1 from realisasi.participant_conflicts where pg_temp.id('x') in (activity_a, activity_b)),
                   'open conflict dropped when the student is removed');
--- non-mobility kegiatan never take part
+-- only Student Mobility kegiatan claim students
 select pg_temp.ok(not exists (select 1 from realisasi.participant_conflicts c join realisasi.activities a on a.id in (c.activity_a, c.activity_b)
-                               where not realisasi.agenda_is_mobility(a.agenda_id)), 'only mobility kegiatan');
+                               where realisasi.agenda_program(a.agenda_id) <> 'student_mobility'), 'only student mobility kegiatan');
 rollback;

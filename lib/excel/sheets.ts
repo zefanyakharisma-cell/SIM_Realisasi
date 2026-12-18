@@ -18,6 +18,7 @@ import type {
 } from '@/lib/realisasi/types';
 import {
   ACTIVITY_STATUS_LABEL,
+  AGENDA_PROGRAM_LABEL,
   CONFLICT_STATUS_LABEL,
   DIRECTION_LABEL,
   LOG_ACTION_LABEL,
@@ -274,6 +275,7 @@ export const ACTIVITY_COLUMNS: Column<ActivityListRow>[] = [
   { header: 'Kode', key: 'code', value: (r) => r.code },
   { header: 'Nama Kegiatan', key: 'name', value: (r) => r.name },
   { header: 'Jenis Kegiatan', key: 'type', value: (r) => r.agenda_name },
+  { header: 'Program', key: 'program', value: (r) => label(AGENDA_PROGRAM_LABEL, r.agenda_program) },
   { header: 'Inbound/Outbound', key: 'dir', value: (r) => label(DIRECTION_LABEL, r.direction) },
   { header: 'Unit Pengaju', key: 'unit', value: (r) => r.submitter_unit_name },
   { header: 'Unit Lain yang Terlibat', key: 'units', value: (r) => joinList((r.unit_names ?? []).filter((n) => n !== r.submitter_unit_name)) },
@@ -358,8 +360,13 @@ export const AWARDS_INITIATIVE_COLUMNS: Column<AwardsInitiativeRow & { rank: num
   { header: 'Total', key: 'total', value: (r) => r.total, format: 'int' },
 ];
 
-export function ranked<R>(rows: R[]): Array<R & { rank: number }> {
-  return rows.map((r, i) => ({ ...r, rank: i + 1 }));
+/** Competition ranking (1, 2, 2, 4) on `total`, same as the Penghargaan tables on screen; rows arrive sorted by total desc. */
+export function ranked<R extends { total: number }>(rows: R[]): Array<R & { rank: number }> {
+  let rank = 0;
+  return rows.map((r, i) => {
+    if (i === 0 || rows[i - 1]!.total !== r.total) rank = i + 1;
+    return { ...r, rank };
+  });
 }
 
 // ---------- Student conflicts (Verifikasi Mobilitas) ----------

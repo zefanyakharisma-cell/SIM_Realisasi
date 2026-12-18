@@ -46,7 +46,8 @@ create policy participant_staff_select on realisasi.participant_staff for select
 -- Log rows carrying participant identifiers (mobility edits) only for callers who may see participants (M6)
 create policy activity_log_select on realisasi.activity_log for select to authenticated
   using (((select realisasi.is_io()) or activity_id in (select realisasi.my_activity_ids()))
-         and (not (coalesce(diff ? 'students', false) or coalesce(diff ? 'staff', false) or coalesce(diff ? 'row_notes', false))
+         and (not (coalesce(diff ? 'students', false) or coalesce(diff ? 'staff', false) or coalesce(diff ? 'row_notes', false)
+                   or coalesce(diff ? 'nrp', false))
               or (select realisasi.sees_participant_identifiers())));
 
 -- student conflicts carry NRPs: mobility team / io_admin only
@@ -59,7 +60,7 @@ create policy notifications_select on realisasi.notifications for select to auth
 create policy settings_select on realisasi.settings for select to authenticated using (true);
 create policy academic_years_select on realisasi.academic_years for select to authenticated using (true);
 create policy semesters_select on realisasi.semesters for select to authenticated using (true);
-create policy agenda_rules_select on realisasi.agenda_rules for select to authenticated using (true);
+create policy agendas_select on realisasi.agendas for select to authenticated using (true);
 create policy renstra_targets_select on realisasi.renstra_targets for select to authenticated using (true);
 create policy sdgs_select on realisasi.sdgs for select to authenticated using (true);
 create policy team_members_select on realisasi.team_members for select to authenticated using (true);
