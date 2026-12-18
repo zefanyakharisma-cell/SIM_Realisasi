@@ -233,8 +233,8 @@ body[data-aud="dev"] [data-aud="dir"]{display:none}
         <tr><td class="nowrap"><b>Kegiatan</b> (activity)</td><td>One realization event of one agreement, documented by exactly one Implementation Arrangement (IA) and one Implementation Report (IR). A multi-round programme submits one kegiatan per round.</td></tr>
         <tr><td class="nowrap"><b>Kerja sama</b></td><td>The single MoU/MoA from SIM Kerjasama the kegiatan implements, chosen from documents valid on the kegiatan dates, archived ones included.</td></tr>
         <tr><td class="nowrap"><b>Renewal chain</b></td><td>An agreement plus all its renewals. Realization of agreements (1.19.S4) counts chains, so a renewal mid-year is counted once.</td></tr>
-        <tr><td class="nowrap"><b>Jenis Kegiatan</b></td><td>The Agenda Kerjasama list from SIM Kerjasama. IO decides per agenda whether it is a mobility kegiatan (JD/DD, Student Exchange, Short/Summer, other) and whether it counts for 1.19.S1.</td></tr>
-        <tr><td class="nowrap"><b>Mobility kegiatan</b></td><td>Needs a participant list and one PDF with transcripts, poster and documentation; verified by the IO Mobility team. Every other kegiatan is recorded as verified on submit.</td></tr>
+        <tr><td class="nowrap"><b>Jenis Kegiatan</b></td><td>SIM Realisasi's own list, kept by IO in Pengaturan. Each type belongs to a program: <b>Student Mobility</b> (Joint/Double Degree, Student Exchange, Short Program, International Event), <b>Faculty Mobility</b> (five types, from Kolaborasi dan Hibah Global to Eksposur Internasional Jangka Pendek) or <b>Lainnya</b>. Types are deactivated, never deleted.</td></tr>
+        <tr><td class="nowrap"><b>Mobility kegiatan</b></td><td>Student and Faculty Mobility kegiatan need participants and are verified by the KUI Mobility team. Student Mobility lists students and adds one PDF of transcripts, poster and documentation; Faculty Mobility lists PETRA staff (outbound) or external guests (inbound), with no PDF. A Lainnya kegiatan is verified on submit.</td></tr>
         <tr><td class="nowrap"><b>Snapshot</b></td><td>The frozen indicator values of a semester, with the IDs of every record behind them and the settings used.</td></tr>
       </tbody>
     </table></div>
@@ -255,7 +255,7 @@ body[data-aud="dev"] [data-aud="dir"]{display:none}
       <tr><td>See participant names and the mobility PDF</td><td>own</td><td class="yes">yes</td><td class="yes">yes</td><td class="no">no</td></tr>
       <tr><td>Verify mobility, decide duplicate students</td><td class="no">—</td><td class="yes">yes</td><td class="yes">yes</td><td class="no">—</td></tr>
       <tr><td>Edit a verified kegiatan (logged)</td><td class="no">—</td><td>participants</td><td class="yes">everything</td><td class="no">—</td></tr>
-      <tr><td>Settings, calendar, Jenis Kegiatan rules, freeze</td><td class="no">—</td><td class="no">—</td><td class="yes">yes</td><td class="no">—</td></tr>
+      <tr><td>Settings, calendar, Jenis Kegiatan list, targets, freeze</td><td class="no">—</td><td class="no">—</td><td class="yes">yes</td><td class="no">—</td></tr>
       <tr><td>Dashboard, Awards, non-personal Excel</td><td>own unit</td><td class="yes">yes</td><td class="yes">yes</td><td class="yes">yes</td></tr>
       <tr><td>Excel with student data (logged)</td><td>own unit</td><td class="yes">yes</td><td class="yes">yes</td><td class="no">no</td></tr>
     </tbody>
@@ -277,13 +277,13 @@ body[data-aud="dev"] [data-aud="dir"]{display:none}
     <tbody>
       <tr><td class="n">1</td><td class="nowrap">Unit</td><td>Once the activity has ended, fill in the Detail and pick one Kerja Sama valid on the activity dates. A warning appears if the unit is outside the agreement's scope; it does not block.</td><td class="rule">R-03 R-04 R-05 R-08</td></tr>
       <tr><td class="n">2</td><td class="nowrap">Sistem</td><td>Save the draft. Semester and academic year come from the start date; the reporting deadline is the end date + 30 days. A draft can be deleted only by the account that created it, or by IO Admin.</td><td class="rule">R-07 R-09 R-10 R-15</td></tr>
-      <tr><td class="n">3</td><td class="nowrap">Unit</td><td><em>Kegiatan mobilitas?</em> is decided by the Jenis Kegiatan rule IO configured.</td><td class="rule">R-07a R-11</td></tr>
-      <tr><td class="n">4a</td><td class="nowrap">Unit</td><td>Not mobility: upload the IA and IR (PDF) and optional evidence.</td><td class="rule">R-13</td></tr>
-      <tr><td class="n">4b</td><td class="nowrap">Unit → Sistem</td><td>Mobility: enter student numbers (NRP), employee IDs and inbound students. Each is looked up in BAAK or HR; unknown numbers block submission.</td><td class="rule">R-12 R-16–R-19 R-22</td></tr>
-      <tr><td class="n">4c</td><td class="nowrap">Unit</td><td>Upload the IA, IR and one PDF that combines transcripts, poster and documentation.</td><td class="rule">R-11</td></tr>
+      <tr><td class="n">3</td><td class="nowrap">Unit</td><td><em>Program Jenis Kegiatan?</em> Student or Faculty Mobility goes to step 4b; Lainnya goes to 4a.</td><td class="rule">R-07a R-11</td></tr>
+      <tr><td class="n">4a</td><td class="nowrap">Unit</td><td>Lainnya: upload the IA and IR (PDF) and optional evidence.</td><td class="rule">R-13</td></tr>
+      <tr><td class="n">4b</td><td class="nowrap">Unit → Sistem</td><td>Mobility: enter participants. Student Mobility: PETRA students (outbound) or inbound students. Faculty Mobility: PETRA staff (outbound) or external guests (inbound). Student and staff numbers are looked up in BAAK or HR; unknown numbers block submission.</td><td class="rule">R-12 R-16–R-20 R-22</td></tr>
+      <tr><td class="n">4c</td><td class="nowrap">Unit</td><td>Upload the IA and IR; a Student Mobility kegiatan also uploads one PDF that combines transcripts, poster and documentation.</td><td class="rule">R-11</td></tr>
       <tr><td class="n">5</td><td class="nowrap">Unit → Sistem</td><td>Ajukan. The system checks every required field and flags the kegiatan <em>Terlambat</em> when past the deadline (it is still accepted).</td><td class="rule">R-07 R-10</td></tr>
-      <tr><td class="n">6</td><td class="nowrap">Sistem</td><td>Not mobility: verified immediately.</td><td class="rule">R-11 R-25</td></tr>
-      <tr><td class="n">7</td><td class="nowrap">Sistem</td><td>Mobility: waits for the Mobility team; the system checks whether another unit claims the same student on overlapping dates and notifies the team.</td><td class="rule">R-33</td></tr>
+      <tr><td class="n">6</td><td class="nowrap">Sistem</td><td>Lainnya: verified immediately.</td><td class="rule">R-11 R-25</td></tr>
+      <tr><td class="n">7</td><td class="nowrap">Sistem</td><td>Student or Faculty Mobility: waits for the KUI Mobility team; for Student Mobility the system checks whether another unit claims the same student on overlapping dates. KUI is notified.</td><td class="rule">R-12 R-33</td></tr>
       <tr><td class="n">8</td><td class="nowrap">Mobilitas</td><td>Review participants and the PDF. For each duplicate student, choose which kegiatan keeps them. Approval stays blocked until every duplicate is decided.</td><td class="rule">R-27a R-34</td></tr>
       <tr><td class="n">9</td><td class="nowrap">Mobilitas → Unit</td><td>Not in order: request a revision with one note. The unit is notified and the kegiatan is flagged <em>Revisi</em> on both sides (KUI: "Dikembalikan untuk Revisi"; unit: a status list with KUI's note and "Revisi sekarang"). The unit corrects it and resubmits a new participant version; older versions stay readable.</td><td class="rule">R-21 R-26 R-27</td></tr>
       <tr><td class="n">10</td><td class="nowrap">Mobilitas → Sistem</td><td>In order: approve the participant version with a plain confirmation (no note). The kegiatan becomes Terverifikasi and the unit is notified.</td><td class="rule">R-25 R-28</td></tr>
@@ -309,7 +309,7 @@ body[data-aud="dev"] [data-aud="dir"]{display:none}
 
   <div class="kpi"><div class="code">1.1</div><div class="body">
     <h3>Jumlah mahasiswa Inbound &amp; Outbound</h3>
-    <p>Students per kegiatan, from the approved participant list of verified mobility kegiatan. Outbound kegiatan count PETRA students; inbound kegiatan count inbound students. Split into <b>1.1.a Inbound</b> and <b>1.1.b Outbound</b>.</p>
+    <p>Students per kegiatan, from the approved participant list of verified Student Mobility kegiatan (Faculty Mobility staff and guests are not counted). Outbound kegiatan count PETRA students; inbound kegiatan count inbound students. Split into <b>1.1.a Inbound</b> and <b>1.1.b Outbound</b>.</p>
     <div class="formula">count of (NRP, kegiatan) pairs
   same student, two kegiatan of one unit        → 2   (rule 2.2)
   same student, two units, overlapping dates     → 1, for the kegiatan Mobility kept (rule 2.1)
@@ -462,7 +462,7 @@ An MoA signed under an MoU is not a realization of the MoU.</div>
       <rect class="bx rl" x="506" y="52" width="210" height="280" rx="8"/>
       <text x="522" y="78" class="t">realisasi</text>
       <text x="522" y="100" class="s">30 tables + 3 views</text>
-      <text x="522" y="118" class="s">166 SQL functions (RPCs)</text>
+      <text x="522" y="118" class="s">167 SQL functions (RPCs)</text>
       <text x="522" y="136" class="s">security definer, RLS on</text>
       <text x="522" y="154" class="s">every table</text>
       <text x="522" y="180" class="m">submit_activity</text>
@@ -475,9 +475,9 @@ An MoA signed under an MoU is not a realization of the MoU.</div>
 
       <rect class="bx ks" x="740" y="52" width="204" height="84" rx="8"/>
       <text x="756" y="76" class="t">kerjasama</text>
-      <text x="756" y="96" class="s">8 read-only adapter views</text>
+      <text x="756" y="96" class="s">7 read-only adapter views</text>
       <text x="756" y="112" class="s">units, documents, partners,</text>
-      <text x="756" y="127" class="s">countries, agendas, profiles…</text>
+      <text x="756" y="127" class="s">countries, profiles…</text>
 
       <rect class="bx pb" x="740" y="164" width="204" height="84" rx="8"/>
       <text x="756" y="188" class="t">public (SIM Kerjasama)</text>
@@ -529,7 +529,7 @@ An MoA signed under an MoU is not a realization of the MoU.</div>
       <tr><td>Verification</td><td><code>realisasi/verifikasi/mobilitas</code></td><td><code>0009</code> mobility_approve, mobility_request_revision, edit_verified_activity, commit_participant_edit · <code>0010</code> conflict_list, resolve_conflict</td></tr>
       <tr><td>Dashboard &amp; reports</td><td><code>realisasi</code> (Capaian Renstra, International Awards), <code>realisasi/laporan</code>, <code>api/export/[kind]</code></td><td><code>0012</code> compute_kpis, kpi_1_1, kpi_1_19_s1, kpi_1_19_24 · <code>0014</code> dashboard, kpi_drilldown, international_awards, period_info</td></tr>
       <tr><td>Snapshots</td><td>Laporan → Arsip</td><td><code>0013</code> freeze_snapshot, refreeze_snapshot, snapshot_late_additions, snapshot_post_freeze_changes</td></tr>
-      <tr><td>Settings</td><td><code>realisasi/pengaturan</code></td><td><code>0011</code> update_settings, upsert_academic_year/semester, set_agenda_rule, set_renstra_targets, log_export</td></tr>
+      <tr><td>Settings</td><td><code>realisasi/pengaturan</code></td><td><code>0011</code> update_settings, upsert_academic_year/semester, save_agenda, set_renstra_targets, log_export</td></tr>
       <tr><td>SIM Kerjasama tab</td><td><code>kerjasama/dokumen/[id]/realisasi</code>, <code>/evaluasi</code></td><td><code>0014</code> agreement_realization, agreement_flags</td></tr>
       <tr><td>Jobs &amp; security</td><td>—</td><td><code>0005</code> triggers · <code>0006</code> RLS · <code>0015</code> run_daily_jobs · <code>0016</code> grants · <code>0017</code> pg_cron</td></tr>
     </tbody>
@@ -559,9 +559,9 @@ npm run dev        # http://localhost:3000</pre>
     </div>
     <div class="card"><h3>Deploy to Supabase</h3>
       <p><code>scripts/db-deploy-supabase.sh</code> (<code>--dry-run</code>, <code>--check</code>, <code>--seed-only</code>, <code>--reset-realisasi</code>), or paste the five files in <code>supabase/deploy/</code> into the SQL Editor. Each run ends with a fingerprint to compare:</p>
-<pre class="cmd">functions 166 eb260576cf2734945dc77ca484ab7199
-columns   317 f7b297a5f532006fa57193ab6046e885
-policies   25 aa5f267ced2faf55bb04da95caddb461</pre>
+<pre class="cmd">functions 167 5d288b6989dd1b67d39b50c4b79e70e6
+columns   320 673896ea71105931fb2258703e25c11b
+policies   25 53fd34b9131e692a355b41370ee2af2b</pre>
     </div>
     <div class="card"><h3>Documents to read first</h3>
       <ul class="tight">
@@ -580,10 +580,11 @@ policies   25 aa5f267ced2faf55bb04da95caddb461</pre>
   <h2>Status and decisions</h2>
   <div class="timeline">
     <div><b>Mockup v1.0 · 1 Oct 2026</b><span class="muted">Full working prototype on dummy data: submission, two verification tracks, Known Activities, four indicators, freezes, Excel.</span></div>
-    <div><b>Revisi V.1</b><span class="muted">One-page form; Jenis Kegiatan from SIM Kerjasama's Agenda list; Inbound/Outbound per kegiatan; one agreement per kegiatan; Mobility the only verification track; duplicate students decided in Verifikasi Mobilitas; no SLA, no Known Activities or 1.19.S8; four period cut-offs; International Awards; academic units only.</span></div>
+    <div><b>Revisi V.1</b><span class="muted">One-page form; Jenis Kegiatan from SIM Kerjasama's Agenda list (replaced on 27 Oct); Inbound/Outbound per kegiatan; one agreement per kegiatan; Mobility the only verification track; duplicate students decided in Verifikasi Mobilitas; no SLA, no Known Activities or 1.19.S8; four period cut-offs; International Awards; academic units only.</span></div>
     <div><b>Deployed into simks-partnership · 1–3 Oct 2026</b><span class="muted">Runs beside SIM Kerjasama through read-only views over its real units, agreements and accounts.</span></div>
-    <div><b>Revisi V.1 round 2 &amp; V.2 follow-ups · 5–19 Oct 2026</b><span class="muted">All KUI accounts are IO Admin; Excel without Info sheet, Kegiatan export with SDG, IA/IR links and a Peserta sheet; one "Perlu tindakan saya" filter; Revisi flag on Verifikasi Mobilitas; Awards top 3; RENSTRA targets per unit and year; SIM Kerjasama menu hidden (data still read); PCU design system; 200 more demo kegiatan.</span></div>
     <div><b>Revisi V.2 · 3 Oct 2026</b><span class="muted">Reports per RENSTRA with a per-unit table (Fakultas → Program Studi → Program); 1.19.24 shown as 1.19.S4; Excel with table, data and student sheets; Awards rank Program Studi only; drafts deletable only by their creator or IO Admin; YTD only for the active academic year; 120 demo kegiatan imported.</span></div>
+    <div><b>Revisi V.1 round 2 &amp; V.2 follow-ups · 5–19 Oct 2026</b><span class="muted">All KUI accounts are IO Admin; Excel without Info sheet, Kegiatan export with SDG, IA/IR links and a Peserta sheet; one "Perlu tindakan saya" filter; Revisi flag on Verifikasi Mobilitas; Awards top 3; RENSTRA targets per unit and year; SIM Kerjasama menu hidden (data still read); PCU design system; 200 more demo kegiatan.</span></div>
+    <div><b>Jenis Kegiatan list · 27 Oct 2026</b><span class="muted">SIM Realisasi keeps its own Jenis Kegiatan list (Student Mobility, Faculty Mobility, Lainnya) instead of SIM Kerjasama's Agenda list; Faculty Mobility kegiatan list PETRA staff or external guests and need no PDF; fixes at the database and frontend boundary.</span></div>
   </div>
 
   <div class="grid2">
@@ -591,7 +592,7 @@ policies   25 aa5f267ced2faf55bb04da95caddb461</pre>
       <h3>Decisions needed from IO</h3>
       <ol class="tight">
         <li>How BAAK and HR data will be connected (API, database view or scheduled file) and who at PSI owns it.</li>
-        <li>The official mobility category and 1.19.S1 flag for each Jenis Kegiatan (Agenda).</li>
+        <li>Confirm the Keterangan of the Jenis Kegiatan list where IO's sheet still has open questions (for example what counts as a Top Tier partner), and the 1.19.S1 flag of each type.</li>
         <li>Official 2026/2027 semester cutoff dates.</li>
         <li>Whether outbound students need a transcript snapshot at activity time.</li>
         <li>Go-live date: history starts at go-live; earlier spreadsheets are not imported.</li>
@@ -602,6 +603,7 @@ policies   25 aa5f267ced2faf55bb04da95caddb461</pre>
       <ol class="tight">
         <li>Run the Awards speed-up part of <code>supabase/deploy/patch-2026-10-03-units-awards.sql</code> once in the SQL Editor (it contains TRUNCATE/DROP); until then live Awards give the same results, only slower.</li>
         <li>Run <code>supabase/deploy/patch-2026-10-18-renstra-targets.sql</code> once on the live install (additive: the <code>renstra_targets</code> table, its policy, <code>set_renstra_targets</code> and grants). Until then the Target column has no data live.</li>
+        <li>Install the Jenis Kegiatan change on the live install. It has no patch file: it goes in with the Realisasi reset deploy (<code>scripts/db-deploy-supabase.sh --reset-realisasi</code>), which re-seeds the demo data. A live install made before 27 Oct also needs <code>supabase/deploy/patch-2026-10-27-db-frontend-fixes.sql</code> unless it is reset.</li>
         <li>Replace the demo role switcher with Supabase Auth sessions shared with SIM Kerjasama.</li>
         <li>Swap <code>lookup_students</code> / <code>lookup_employees</code> to the real BAAK/HR source; move files from <code>file_blobs</code> to Supabase Storage.</li>
         <li>PRD, Architecture and Schema in <code>docs/spec</code> still describe v1.0 (two tracks, SLA, 1.19.S8). Rules.md is current; update the others before handover.</li>

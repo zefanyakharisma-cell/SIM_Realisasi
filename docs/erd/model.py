@@ -35,11 +35,6 @@ TABLES = [
         ("is_active", "boolean", "", False, "Active in SIMKS."),
         ("is_academic", "boolean", "", False, "jenis_unit = Unit Akademik."),
     ]),
-    ("kerjasama.agendas", "simks", 0, "Agenda Kerjasama list, used as Jenis Kegiatan (amendment excluded).", [
-        ("id", "int", "PK", False, "SIMKS agenda.id."),
-        ("name", "text", "", False, "Agenda name shown as Jenis Kegiatan."),
-        ("is_active", "boolean", "", False, "Selectable for new kegiatan."),
-    ]),
     ("kerjasama.documents", "simks", 0, "MoU/MoA documents (one per dokumen_kerja_sama). Renewal chains follow predecessor_id.", [
         ("id", "int", "PK", False, "dokumen_kerja_sama.no."),
         ("doc_number", "text", "", False, "Document number, or 'Tanpa nomor #n'."),
@@ -91,10 +86,15 @@ TABLES = [
         ("unit_id", "int", "PK LFK", False, "Academic unit."),
         ("is_submitter", "boolean", "", False, "True for the submitting unit."),
     ]),
-    ("realisasi.agenda_rules", "calendar", 1, "Counting rule per Jenis Kegiatan (R-07a). No row or null category = non-mobility.", [
-        ("agenda_id", "int", "PK LFK", False, "Agenda (Jenis Kegiatan)."),
-        ("mobility_category", "mobility_category", "", True, "jd_dd | student_exchange | short_summer | other_mobility; null = not mobility."),
+    ("realisasi.agendas", "calendar", 1, "Jenis Kegiatan master, owned by SIM Realisasi (IO list \"AGENDA - SIM REALISASI\"). IO Admin adds, edits and deactivates types in Pengaturan; never deleted (R-07a).", [
+        ("id", "serial", "PK", False, "Row id; referenced by activities.agenda_id."),
+        ("program", "agenda_program", "", False, "student_mobility | faculty_mobility | other. Decides the participant rule (R-11, R-12)."),
+        ("name", "text", "UQ", False, "Jenis name, e.g. Student Exchange, Forum Akademik Internasional."),
+        ("description", "text", "", True, "Keterangan shown to the unit."),
+        ("mobility_category", "mobility_category", "", True, "Awards column (jd_dd | student_exchange | short_summer | other_mobility); set exactly for student_mobility."),
         ("counts_for_s1", "boolean", "", False, "Counts for RENSTRA 1.19.S1. Default true."),
+        ("sort_order", "int", "", False, "Order in the picker."),
+        ("is_active", "boolean", "", False, "Inactive types cannot be picked for new kegiatan; existing kegiatan keep them."),
         ("updated_by", "uuid", "LFK", True, "IO Admin who edited it."),
         ("updated_at", "timestamptz", "", True, "Last change."),
     ]),
@@ -128,7 +128,7 @@ TABLES = [
         ("id", "smallint", "PK", False, "1–17."),
         ("name", "text", "", False, "Indonesian name."),
     ]),
-    ("realisasi.activity_external_persons", "activity", 1, "Foreign speakers, visiting lecturers and guests. Not counted in RENSTRA 1.1 (R-20).", [
+    ("realisasi.activity_external_persons", "activity", 1, "Foreign speakers, visiting lecturers and guests. The participants of an inbound Faculty Mobility kegiatan; never counted in RENSTRA 1.1 (R-12, R-20).", [
         ("id", "bigserial", "PK", False, "Row id."),
         ("activity_id", "uuid", "FK", False, "Kegiatan."),
         ("full_name", "text", "", False, "Name."),
@@ -140,7 +140,7 @@ TABLES = [
     ("realisasi.activity_files", "activity", 1, "IA, IR, mobility PDF and evidence, versioned (R-13).", [
         ("id", "bigserial", "PK", False, "Row id."),
         ("activity_id", "uuid", "FK", False, "Kegiatan."),
-        ("kind", "file_kind", "", False, "ia | ir | mobility_bundle | evidence."),
+        ("kind", "file_kind", "", False, "ia | ir | mobility_bundle (Student Mobility only) | evidence."),
         ("version", "int", "", False, "Version number, default 1."),
         ("storage_path", "text", "", True, "Path in file storage (one of path or url required)."),
         ("url", "text", "", True, "Link for evidence."),
@@ -156,7 +156,7 @@ TABLES = [
         ("id", "uuid", "PK", False, "Row id."),
         ("code", "text", "UQ", False, "Human code RL-YYYY-nnnn."),
         ("name", "text", "", False, "Nama Kegiatan."),
-        ("agenda_id", "int", "LFK", False, "Jenis Kegiatan (kerjasama.agendas); rule in agenda_rules."),
+        ("agenda_id", "int", "FK", False, "Jenis Kegiatan (realisasi.agendas)."),
         ("direction", "direction", "", False, "inbound | outbound (R-07b)."),
         ("start_date", "date", "", False, "Tanggal Mulai; the activity date for counting (R-36)."),
         ("end_date", "date", "", False, "Tanggal Selesai; ≥ start and ≤ today (R-08)."),
@@ -254,7 +254,7 @@ TABLES = [
         ("home_student_number", "text", "", True, "Inbound home student number."),
         ("home_country_code", "text", "", True, "Inbound home country."),
     ]),
-    ("realisasi.participant_staff", "participant", 3, "PETRA staff in a version. Recorded, not counted in RENSTRA 1.1 (R-19).", [
+    ("realisasi.participant_staff", "participant", 3, "PETRA staff in a version: the participants of an outbound Faculty Mobility kegiatan. Not counted in RENSTRA 1.1 (R-12, R-19).", [
         ("id", "bigserial", "PK", False, "Row id."),
         ("set_version_id", "uuid", "FK UQ", False, "Participant version (unique with employee_id)."),
         ("employee_id", "text", "UQ LFK", False, "Employee id; looked up in mock_hr.employees."),
@@ -370,7 +370,6 @@ RELS = [
     ("kerjasama.partners", "country_code", "kerjasama.countries", "code", "lfk"),
     ("realisasi.account_roles", "akun_id", "kerjasama.profiles", "akun_id", "lfk"),
     ("realisasi.activity_units", "unit_id", "kerjasama.units", "id", "lfk"),
-    ("realisasi.agenda_rules", "agenda_id", "kerjasama.agendas", "id", "lfk"),
     ("realisasi.activity_documents", "original_document_id", "kerjasama.documents", "id", "lfk"),
     ("realisasi.document_overrides", "document_id", "kerjasama.documents", "id", "lfk"),
     ("realisasi.activity_partner_snapshot", "partner_id", "kerjasama.partners", "id", "lfk"),
@@ -382,7 +381,7 @@ RELS = [
     ("realisasi.activity_sdgs", "activity_id", "realisasi.activities", "id", "fk"),
     ("realisasi.activity_external_persons", "activity_id", "realisasi.activities", "id", "fk"),
     ("realisasi.activity_files", "activity_id", "realisasi.activities", "id", "fk"),
-    ("realisasi.activities", "agenda_id", "realisasi.agenda_rules", "agenda_id", "lfk"),
+    ("realisasi.activities", "agenda_id", "realisasi.agendas", "id", "fk"),
     ("realisasi.activities", "event_group_id", "realisasi.event_groups", "id", "fk"),
     ("realisasi.activities", "academic_year_id", "realisasi.academic_years", "id", "fk"),
     ("realisasi.activities", "semester_id", "realisasi.semesters", "id", "fk"),
@@ -403,7 +402,8 @@ ENUMS = [
     ("activity_status", "draft, in_verification, revision_requested, verified", "Overall kegiatan status, derived from the mobility track (R-25)."),
     ("track_status", "not_required, pending, revision_requested, approved", "Mobility verification track (R-23)."),
     ("direction", "inbound, outbound", "Per kegiatan (R-07b)."),
-    ("mobility_category", "jd_dd, student_exchange, short_summer, other_mobility", "Award column for mobility agendas (R-49)."),
+    ("agenda_program", "student_mobility, faculty_mobility, other", "Program of a Jenis Kegiatan; decides participants and verification (R-07a, R-11)."),
+    ("mobility_category", "jd_dd, student_exchange, short_summer, other_mobility", "International Awards column of a Student Mobility Jenis (R-49)."),
     ("activity_mode", "offline, online, hybrid", "Moda."),
     ("file_kind", "ia, ir, mobility_bundle, evidence", "Uploaded file type."),
     ("person_role", "speaker, visiting_lecturer, researcher, staff_visitor, other", "External person role."),
