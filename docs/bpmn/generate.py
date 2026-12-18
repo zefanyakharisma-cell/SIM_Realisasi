@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Generate the SIM Realisasi business-process diagrams (BPMN 2.0, Bizagi style).
+"""Generate the SIM Realisasi business-process diagrams (BPMN 2.0, Bizagi style, plus a draw.io file).
 
-One layout model per process drives two outputs:
+One layout model per process drives three outputs:
   *.bpmn  BPMN 2.0 XML with diagram interchange (import into Bizagi Modeler or bpmn.io)
   *.svg   Bizagi-styled render (pools, lanes, gradient tasks, gateways, events)
+  sim-realisasi-business-process.drawio  both processes as two editable draw.io pages (BPMN 2.0 shapes)
 
 Behaviour follows docs/spec/Rules.md v1.1 (Revisi V.1). Run: python3 docs/bpmn/generate.py
 """
@@ -136,19 +137,19 @@ def process_submission() -> Process:
         Node("start", "start", "Kegiatan kerja sama selesai dilaksanakan", U, 0),
         Node("t_detail", "task", "Isi Detail kegiatan & pilih Kerja Sama", U, 1),
         Node("t_draft", "task", "Simpan draf; tetapkan semester/TA & batas lapor", S, 2, task_type="service"),
-        Node("g_mob", "gateway", "Kegiatan mobilitas?", U, 3, gw_label="right"),
+        Node("g_mob", "gateway", "Program Jenis Kegiatan?", U, 3, gw_label="right"),
         Node("t_files", "task", "Unggah IA & IR (PDF) + bukti opsional", U, 4, "A"),
-        Node("t_peserta", "task", "Isi peserta (NRP mahasiswa, NIP pegawai, inbound)", U, 4, "B"),
+        Node("t_peserta", "task", "Isi peserta: mahasiswa, pegawai atau tamu eksternal", U, 4, "B"),
         Node("t_lookup", "task", "Lookup NRP/NIP ke data BAAK & HR", S, 4, task_type="service"),
         Node("g_valid", "gateway", "Semua NRP/NIP ditemukan?", S, 5, gw_label="bottom"),
-        Node("t_files_mob", "task", "Unggah IA, IR & PDF mobilitas (gabungan)", U, 6, "B"),
+        Node("t_files_mob", "task", "Unggah IA & IR (+ PDF gabungan untuk Student Mobility)", U, 6, "B"),
         Node("g_m1", "gateway", "", U, 7),
         Node("t_submit", "task", "Ajukan kegiatan", U, 8),
         Node("t_validate", "task", "Validasi pengajuan; tandai Terlambat bila lewat batas", S, 9, task_type="service"),
-        Node("g_track", "gateway", "Jenis = kegiatan mobilitas?", S, 10, gw_label="right"),
-        Node("t_auto", "task", "Status Terverifikasi (track not_required)", S, 11, "B", task_type="service"),
-        Node("t_pending", "task", "Track Mobilitas = pending; deteksi duplikat mahasiswa; notifikasi", S, 11, "A", task_type="send"),
-        Node("t_review", "task", "Tinjau peserta & PDF mobilitas", M, 12),
+        Node("g_track", "gateway", "Student / Faculty Mobility?", S, 10, gw_label="right"),
+        Node("t_auto", "task", "Lainnya: langsung Terverifikasi (track not_required)", S, 11, "B", task_type="service"),
+        Node("t_pending", "task", "Track Mobilitas = pending; cek duplikat mahasiswa; notifikasi KUI", S, 11, "A", task_type="send"),
+        Node("t_review", "task", "Tinjau peserta, tamu & berkas", M, 12),
         Node("g_dup", "gateway", "Ada duplikat mahasiswa antar-unit?", M, 13, gw_label="bottom"),
         Node("t_decide", "task", "Pilih kegiatan yang mempertahankan mahasiswa", M, 14, "A"),
         Node("g_m2", "gateway", "", M, 15),
@@ -165,8 +166,8 @@ def process_submission() -> Process:
         Flow("start", "t_detail"),
         Flow("t_detail", "t_draft", "HV"),
         Flow("t_draft", "g_mob"),
-        Flow("g_mob", "t_files", "VH", "Tidak"),
-        Flow("g_mob", "t_peserta", "VH", "Ya"),
+        Flow("g_mob", "t_files", "VH", "Lainnya"),
+        Flow("g_mob", "t_peserta", "VH", "Mobility"),
         Flow("t_peserta", "t_lookup", "V"),
         Flow("t_lookup", "g_valid"),
         Flow("g_valid", "t_peserta", "VH", "Tidak"),
@@ -203,6 +204,8 @@ def process_submission() -> Process:
         MsgFlow("mf_lookup", "t_lookup", "pool_baak", True, "Cek NRP / NIP"),
     ]
     notes = [
+        Note("note_program", "Student Mobility: mahasiswa PETRA (outbound) atau inbound + PDF gabungan. Faculty Mobility: pegawai PETRA (outbound) atau tamu eksternal (inbound), tanpa PDF (R-11, R-12)",
+             M, 7.6, "M", "t_files_mob", w=240, h=72),
         Note("note_revisi", "Unit menerima notifikasi. KUI melihatnya di Dikembalikan untuk Revisi; unit di daftar status mobilitas dengan catatan KUI",
              M, 17.3, "B", "t_revise_req", w=220, h=58),
         Note("note_draft", "Draf boleh dihapus hanya oleh pembuatnya atau IO Admin; kegiatan yang sudah diajukan tidak pernah dihapus (R-15)",
@@ -640,13 +643,119 @@ def to_svg(p: Process) -> str:
     return "\n".join(o) + "\n"
 
 
+# ---------------------------------------------------------------- draw.io (diagrams.net)
+def _rel(pt, x, y, w, h):
+    """Connection constraint (0..1) of an absolute point on a shape's bounds."""
+    return round((pt[0] - x) / w, 4), round((pt[1] - y) / h, 4)
+
+
+def _drawio_page(p: Process, page_id: str) -> str:
+    pools, lanes, W, H = layout(p)
+    nodes = {nd.id: nd for nd in p.nodes}
+    cells: list[str] = ['<mxCell id="0" />', '<mxCell id="1" parent="0" />']
+    c = cells.append
+    attr = lambda v: html.escape(v, quote=True)  # noqa: E731
+
+    def vertex(cid, value, style, parent, x, y, w, h):
+        c(f'<mxCell id="{cid}" value="{attr(value)}" style="{style}" vertex="1" parent="{parent}">'
+          f'<mxGeometry x="{x:.0f}" y="{y:.0f}" width="{w:.0f}" height="{h:.0f}" as="geometry" /></mxCell>')
+
+    def edge(cid, value, style, src, tgt, pts, src_box, tgt_box, label_at=-0.75):
+        (sx, sy, sw, sh), (tx, ty, tw, th) = src_box, tgt_box
+        ex, ey = _rel(pts[0], sx, sy, sw, sh)
+        nx, ny = _rel(pts[-1], tx, ty, tw, th)
+        style += f"exitX={ex};exitY={ey};exitDx=0;exitDy=0;entryX={nx};entryY={ny};entryDx=0;entryDy=0;"
+        mid = "".join(f'<mxPoint x="{x:.0f}" y="{y:.0f}" />' for x, y in pts[1:-1])
+        geo = f'<mxGeometry x="{label_at}" relative="1" as="geometry">' + (f'<Array as="points">{mid}</Array>' if mid else "") + "</mxGeometry>"
+        c(f'<mxCell id="{cid}" value="{attr(value)}" style="{style}" edge="1" parent="1" source="{src}" target="{tgt}">{geo}</mxCell>')
+
+    # pools and lanes (nodes sit inside their lane, so moving a lane in draw.io moves its contents)
+    for e in p.ext:
+        x, y, w, h = pools[e.id]
+        vertex(e.id, e.name, "rounded=0;whiteSpace=wrap;html=1;fillColor=#F3F4F6;strokeColor=#5B6B7B;fontStyle=1;fontSize=13;",
+               "1", x, y, w, h)
+    px, py, pw, ph = pools["main"]
+    vertex("pool", p.pool_name, "swimlane;horizontal=0;html=1;startSize=34;fillColor=#DCE6F0;strokeColor=#5B6B7B;"
+           "fontStyle=1;fontSize=13;swimlaneFillColor=#FFFFFF;collapsible=0;whiteSpace=wrap;", "1", px, py, pw, ph)
+    for i, ln in enumerate(p.lanes):
+        lx, ly, lw, lh = lanes[ln.id]
+        vertex(ln.id, ln.name, "swimlane;horizontal=0;html=1;startSize=34;fillColor=#EEF3F8;strokeColor=#5B6B7B;fontStyle=1;"
+               f"fontSize=12;swimlaneFillColor={'#FAFCFE' if i % 2 else '#FFFFFF'};collapsible=0;whiteSpace=wrap;",
+               "pool", lx - px, ly - py, lw, lh)
+
+    box = {}
+    for nd in p.nodes:
+        lx, ly, _, _ = lanes[nd.lane]
+        x, y = nd.x - nd.w / 2, nd.y - nd.h / 2
+        box[nd.id] = (x, y, nd.w, nd.h)
+        if nd.kind == "task":
+            style = (f"shape=mxgraph.bpmn.task2;whiteSpace=wrap;rectStyle=rounded;size=10;html=1;taskMarker={nd.task_type};"
+                     "fillColor=#FFFFFF;gradientColor=#D5E8F7;strokeColor=#2A6EA6;fontSize=11;")
+        elif nd.kind == "gateway":
+            pos = {"top": "verticalLabelPosition=top;verticalAlign=bottom;",
+                   "bottom": "verticalLabelPosition=bottom;verticalAlign=top;",
+                   "right": "labelPosition=right;align=left;verticalLabelPosition=bottom;verticalAlign=top;"}[nd.gw_label]
+            style = ("shape=mxgraph.bpmn.gateway2;html=1;perimeter=rhombusPerimeter;outlineConnect=0;outline=none;symbol=none;"
+                     "gwType=exclusive;fillColor=#FFFDE6;gradientColor=#F7E58E;strokeColor=#A8870B;fontSize=11;fontStyle=1;"
+                     f"whiteSpace=wrap;labelWidth=130;labelBackgroundColor=none;{pos}")
+        else:
+            start = nd.kind == "start"
+            symbol = nd.event or "general"
+            style = ("shape=mxgraph.bpmn.event;html=1;verticalLabelPosition=bottom;verticalAlign=top;align=center;"
+                     f"perimeter=ellipsePerimeter;outlineConnect=0;aspect=fixed;outline={'standard' if start else 'end'};"
+                     f"symbol={symbol};fillColor={'#EAF6DD' if start else '#FCE3E0'};"
+                     f"strokeColor={'#4C9A0F' if start else '#C0262C'};fontSize=11;whiteSpace=wrap;labelWidth=130;"
+                     "labelBackgroundColor=none;")
+        vertex(nd.id, nd.name, style, nd.lane, x - lx, y - ly, nd.w, nd.h)
+
+    for nt in p.notes:
+        lx, ly, _, _ = lanes[nt.lane]
+        x, y = nt.x - nt.w / 2, nt.y - nt.h / 2
+        box[nt.id] = (x, y, nt.w, nt.h)
+        vertex(nt.id, nt.text, "shape=partialRectangle;html=1;whiteSpace=wrap;right=0;top=1;bottom=1;left=1;fillColor=#FFFDF2;"
+               "strokeColor=#6A7785;align=left;verticalAlign=middle;spacingLeft=8;fontSize=10;fontColor=#3D4A57;",
+               nt.lane, x - lx, y - ly, nt.w, nt.h)
+
+    for i, fl in enumerate(p.flows):
+        edge(f"flow{i + 1}", fl.name, "html=1;rounded=0;endArrow=block;endFill=1;strokeColor=#33414F;fontSize=11;fontStyle=1;"
+             "labelBackgroundColor=#FFFFFF;", fl.src, fl.tgt, waypoints(fl, nodes), box[fl.src], box[fl.tgt])
+    for m in p.msgs:
+        pts = msg_waypoints(m, nodes, pools)
+        node_box, pool_box = box[m.node], pools[m.pool]
+        src, tgt, sb, tb = (m.node, m.pool, node_box, pool_box) if m.to_pool else (m.pool, m.node, pool_box, node_box)
+        edge(m.id, m.name, "html=1;dashed=1;dashPattern=8 4;endArrow=blockThin;endFill=0;startArrow=oval;startFill=0;"
+             "endSize=8;startSize=6;strokeColor=#6A7785;fontSize=10;fontColor=#6A7785;labelBackgroundColor=#FFFFFF;",
+             src, tgt, pts, sb, tb, label_at=0)
+    for nt in p.notes:
+        pts = note_link(nt, nodes)
+        edge(f"{nt.id}_assoc", "", "html=1;dashed=1;dashPattern=1 3;endArrow=none;strokeColor=#6A7785;",
+             nt.id, nt.node, pts, box[nt.id], box[nt.node])
+
+    body = "".join(cells)
+    return (f'<diagram id="{page_id}" name="{attr(p.title)}">'
+            f'<mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" '
+            f'fold="1" page="0" pageScale="1" pageWidth="{W:.0f}" pageHeight="{H:.0f}" math="0" shadow="0">'
+            f'<root>{body}</root></mxGraphModel></diagram>')
+
+
+def to_drawio(processes: list[Process]) -> str:
+    pages = "".join(_drawio_page(p, f"page-{i + 1}") for i, p in enumerate(processes))
+    return ('<mxfile host="SIM Realisasi docs/bpmn/generate.py" agent="generate.py" version="24.0.0">'
+            f"{pages}</mxfile>\n")
+
+
 def main():
-    for p in (process_submission(), process_semester()):
+    processes = [process_submission(), process_semester()]
+    for p in processes:
         with open(os.path.join(OUT, f"{p.key}.bpmn"), "w", encoding="utf-8") as fh:
             fh.write(to_bpmn(p))
         with open(os.path.join(OUT, f"{p.key}.svg"), "w", encoding="utf-8") as fh:
             fh.write(to_svg(p))
         print("wrote", p.key)
+    # both processes as two pages of one draw.io file (only the layout is shared, so build fresh copies)
+    with open(os.path.join(OUT, "sim-realisasi-business-process.drawio"), "w", encoding="utf-8") as fh:
+        fh.write(to_drawio([process_submission(), process_semester()]))
+    print("wrote sim-realisasi-business-process.drawio")
 
 
 if __name__ == "__main__":
