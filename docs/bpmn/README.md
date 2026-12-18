@@ -57,3 +57,5 @@ Lanes **Unit Akademik**, **SIM Realisasi (Sistem)**, **KUI (IO Admin)**, **Pimpi
   & laporan per unit; YTD hanya untuk TA aktif (R-37, R-55–R-59).
 - **Kegiatan diverifikasi/diubah bertanggal di periode beku (conditional):** tandai *Tambahan Susulan* /
   *Perubahan Pasca-Beku*, tampilkan di YTD dan laporan snapshot berikutnya; snapshot lama tidak berubah (R-31, R-57).
+
+**Exports:** [`export/`](export/) has each page as a PNG (2x) and both pages in one PDF, rendered with draw.io's own viewer.

@@ -690,7 +690,7 @@ def _drawio_page(p: Process, page_id: str) -> str:
         box[nd.id] = (x, y, nd.w, nd.h)
         if nd.kind == "task":
             style = (f"shape=mxgraph.bpmn.task2;whiteSpace=wrap;rectStyle=rounded;size=10;html=1;taskMarker={nd.task_type};"
-                     "fillColor=#FFFFFF;gradientColor=#D5E8F7;strokeColor=#2A6EA6;fontSize=11;")
+                     "fillColor=#FFFFFF;gradientColor=#D5E8F7;strokeColor=#2A6EA6;fontSize=11;spacingLeft=14;spacingTop=6;")
         elif nd.kind == "gateway":
             pos = {"top": "verticalLabelPosition=top;verticalAlign=bottom;",
                    "bottom": "verticalLabelPosition=bottom;verticalAlign=top;",
